@@ -62,6 +62,9 @@ class ScanHostActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Recreated after a rotation while the scanner is on top: the scanner is
+        // still running and its result comes back to this new instance.
+        if (savedInstanceState != null) return
         try {
             launcher.launch(Intent(this, MLKitScanActivity::class.java))
         } catch (e: Exception) {

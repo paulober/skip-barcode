@@ -19,6 +19,8 @@ import androidx.camera.view.PreviewView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
@@ -107,6 +109,15 @@ class MLKitScanActivity : AppCompatActivity() {
             bottomControls.addView(closeButton)
 
             rootLayout.addView(bottomControls)
+            // Edge to edge (enforced from targetSdk 35): keep the buttons clear of the
+            // navigation bar, which sits at the side in landscape with button navigation.
+            ViewCompat.setOnApplyWindowInsetsListener(bottomControls) { view, insets ->
+                val bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
+                view.setPadding(48 + bars.left, 48, 48 + bars.right, 48 + bars.bottom)
+                insets
+            }
             setContentView(rootLayout)
 
             cameraExecutor = Executors.newSingleThreadExecutor()
@@ -116,7 +127,10 @@ class MLKitScanActivity : AppCompatActivity() {
                 finish()
             }
 
-            if (hasCameraPermission()) startCamera() else requestCameraPermission()
+            // After a rotation the permission dialog may still be open; its answer
+            // arrives in onRequestPermissionsResult of this new instance.
+            if (hasCameraPermission()) startCamera()
+            else if (savedInstanceState == null) requestCameraPermission()
         } catch (e: Exception) {
             Log.e(TAG, "Error in onCreate", e)
             Toast.makeText(this, "Failed to initialize scanner: ${e.message}", Toast.LENGTH_LONG).show()

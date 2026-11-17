@@ -5,16 +5,17 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
+    <!-- No orientation lock: android:screenOrientation="portrait" makes Google Play
+         require android.hardware.screen.portrait, which hides the consuming app from
+         tablets, desktops and XR, and Android 16 ignores it on large screens anyway. -->
     <application>
         <activity
             android:name="skip.barcode.MLKitScanActivity"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.NoActionBar"
-            android:screenOrientation="portrait" />
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
         <activity
             android:name="skip.barcode.ScanHostActivity"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.NoActionBar"
-            android:screenOrientation="portrait" />
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
     </application>
 </manifest>
