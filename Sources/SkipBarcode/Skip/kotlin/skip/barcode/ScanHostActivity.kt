@@ -24,11 +24,17 @@ class ScanHostActivity : ComponentActivity() {
 
         @JvmStatic
         fun launch(context: Context) {
+            launch(context, 0)
+        }
+
+        @JvmStatic
+        fun launch(context: Context, formatsMask: Int) {
             lastResultCode = null
             lastBarcode = null
             resultReady = false
             val intent = Intent(context, ScanHostActivity::class.java)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            intent.putExtra(MLKitScanActivity.EXTRA_FORMATS, formatsMask)
             context.startActivity(intent)
         }
 
@@ -66,7 +72,10 @@ class ScanHostActivity : ComponentActivity() {
         // still running and its result comes back to this new instance.
         if (savedInstanceState != null) return
         try {
-            launcher.launch(Intent(this, MLKitScanActivity::class.java))
+            val scanIntent = Intent(this, MLKitScanActivity::class.java).apply {
+                putExtra(MLKitScanActivity.EXTRA_FORMATS, intent.getIntExtra(MLKitScanActivity.EXTRA_FORMATS, 0))
+            }
+            launcher.launch(scanIntent)
         } catch (e: Exception) {
             Log.e(TAG, "Error launching MLKitScanActivity", e)
             Companion.setResult(Activity.RESULT_CANCELED, null)
