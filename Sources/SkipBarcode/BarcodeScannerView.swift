@@ -81,13 +81,48 @@ public final class ScannerViewController: UIViewController, @preconcurrency AVCa
         }
     }
 
+    private static func bestBackCamera() -> AVCaptureDevice? {
+        // Prefer virtual multi-camera devices on the back so Pro iPhones can
+        // automatically switch to macro focus when scanning close-up barcodes.
+        // Never rely on `AVCaptureDevice.default(for: .video)` first, because
+        // iOS 17+ may return the front camera or a Continuity Camera if set as
+        // the system `userPreferredCamera`.
+        let preferredTypes: [AVCaptureDevice.DeviceType] = [
+            .builtInTripleCamera,
+            .builtInDualWideCamera,
+            .builtInDualCamera,
+            .builtInWideAngleCamera,
+        ]
+        let discovery = AVCaptureDevice.DiscoverySession(
+            deviceTypes: preferredTypes,
+            mediaType: .video,
+            position: .back
+        )
+        for type in preferredTypes {
+            if let match = discovery.devices.first(where: { $0.deviceType == type }) {
+                return match
+            }
+        }
+        return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+            ?? AVCaptureDevice.default(for: .video)
+    }
+
     private func configureSession() {
-        guard let device = AVCaptureDevice.default(for: .video),
+        guard let device = Self.bestBackCamera(),
               let input = try? AVCaptureDeviceInput(device: device),
               session.canAddInput(input) else {
             onError?(NSError(domain: "skip.barcode", code: 1,
                              userInfo: [NSLocalizedDescriptionKey: "Camera unavailable"]))
             return
+        }
+        if (try? device.lockForConfiguration()) != nil {
+            if device.isFocusModeSupported(.continuousAutoFocus) {
+                device.focusMode = .continuousAutoFocus
+            }
+            if device.isExposureModeSupported(.continuousAutoExposure) {
+                device.exposureMode = .continuousAutoExposure
+            }
+            device.unlockForConfiguration()
         }
         session.beginConfiguration()
         session.addInput(input)
